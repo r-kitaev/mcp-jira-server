@@ -9,24 +9,24 @@ import type {
   UpdateIssuePayload,
   JiraTransition
 } from '../types/jira.js';
+import type { JiraAuthProvider } from '../auth/JiraAuthProvider.js';
 
 const logger = createLogger('JiraClient');
 
 export class JiraClient {
   private baseUrl: string;
   private headers: Record<string, string>;
+  private _authProvider?: JiraAuthProvider;
 
-  constructor(host: string, email: string, apiToken: string) {
+  constructor(host: string, authProvider: JiraAuthProvider) {
     this.baseUrl = `${host}/rest/api/3`;
-    const auth = Buffer.from(`${email}:${apiToken}`).toString('base64');
-    
-    this.headers = {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      'Authorization': `Basic ${auth}`
-    };
+    this._authProvider = authProvider;
+    this.headers = authProvider.getHeaders();
 
-    logger.info('JiraClient initialized', { host, email: email.replace(/(.{3}).*(@.*)/, '$1***$2') });
+    logger.info('JiraClient initialized', { 
+      host, 
+      authType: authProvider.getType() 
+    });
   }
 
   private async request<T>(

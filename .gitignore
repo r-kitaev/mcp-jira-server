@@ -49,3 +49,6 @@ claude_settings_personal.json
 
 # Local scripts
 run-jira-mcp.sh
+# OpenCode / Sisyphus state files
+.sisyphus/
+

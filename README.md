@@ -77,19 +77,48 @@ cp .env.example .env
 ```
 
 5. Configure your Jira credentials in `.env`:
+
+**For Jira Cloud:**
 ```env
 JIRA_HOST=https://your-company.atlassian.net
 JIRA_EMAIL=your-email@company.com
 JIRA_API_TOKEN=your-api-token
-JIRA_DEFAULT_PROJECT=PROJ
 ```
 
-### Getting a Jira API Token
+**For Jira Server/DC 9.12+:**
+```env
+JIRA_HOST=https://jira.your-company.com
+JIRA_PAT=your-personal-access-token
+```
+
+**For Jira Server/DC (legacy):**
+```env
+JIRA_HOST=https://jira.your-company.com
+JIRA_USERNAME=your-username
+JIRA_PASSWORD=your-password
+```
+
+See [docs/AUTH_SETUP.md](docs/AUTH_SETUP.md) for complete authentication guide.
+
+### Getting Credentials
+
+#### Jira Cloud (API Token)
 
 1. Log in to [Atlassian account settings](https://id.atlassian.com/manage-profile/security/api-tokens)
 2. Click "Create API token"
 3. Give it a name (e.g., "MCP Server")
-4. Copy the token and add it to your `.env` file
+4. Copy the token and add to `.env` as `JIRA_API_TOKEN`
+
+#### Jira Server/DC 9.12+ (Personal Access Token)
+
+1. Log in to Jira Server/DC
+2. Go to **Profile** → **Personal Access Tokens**
+3. Click **Create token**
+4. Set name and expiration (max 365 days)
+5. **Copy token immediately** — it cannot be viewed again
+6. Add to `.env` as `JIRA_PAT`
+
+See [docs/AUTH_SETUP.md](docs/AUTH_SETUP.md) for detailed setup instructions.
 
 ## Claude Code Configuration
 

@@ -9,6 +9,7 @@ import { createIssueTools } from './tools/issue-tools.js';
 import { createJiraPrompts } from './prompts/jira-prompts.js';
 import { createJiraResources } from './resources/jira-resources.js';
 import { createLogger } from './utils/logger.js';
+import { AuthProviderFactory } from './auth/AuthProviderFactory.js';
 
 const logger = createLogger('Main');
 
@@ -68,7 +69,20 @@ async function main() {
       }
     );
 
-    const client = new JiraClient(config.jiraHost, config.jiraEmail, config.jiraApiToken);
+    // Create auth provider using factory with auto-detection
+    const authProvider = AuthProviderFactory.create({
+      host: config.jiraHost,
+      authMethod: config.jiraAuthMethod,
+      email: config.jiraEmail,
+      apiToken: config.jiraApiToken,
+      pat: config.jiraPat,
+      patId: config.jiraPatId,
+      patExpires: config.jiraPatExpires,
+      username: config.jiraUsername,
+      password: config.jiraPassword
+    });
+
+    const client = new JiraClient(config.jiraHost, authProvider);
 
     // Test connection
     logger.info('Testing Jira connection...');
@@ -76,10 +90,22 @@ async function main() {
     if (!connectionOk) {
       logger.error('Failed to connect to Jira. Please check your credentials.');
       console.error('\n⚠️  Failed to connect to Jira!');
-      console.error('Please check:');
-      console.error('1. JIRA_HOST is correct (e.g., https://company.atlassian.net)');
-      console.error('2. JIRA_EMAIL matches your Atlassian account');
-      console.error('3. JIRA_API_TOKEN is valid (create at https://id.atlassian.com/manage-profile/security/api-tokens)');
+      console.error('Please check your credentials for the configured authentication method.');
+      
+      const authType = authProvider.getType();
+      if (authType === 'cloud') {
+        console.error('Cloud authentication (API Token):');
+        console.error('  - JIRA_EMAIL matches your Atlassian account');
+        console.error('  - JIRA_API_TOKEN is valid (create at https://id.atlassian.com/manage-profile/security/api-tokens)');
+      } else if (authType === 'pat') {
+        console.error('PAT authentication (Server/DC):');
+        console.error('  - JIRA_PAT is valid and not expired');
+        console.error('  - PAT has required permissions');
+      } else if (authType === 'basic') {
+        console.error('Basic authentication (Server/DC):');
+        console.error('  - JIRA_USERNAME and JIRA_PASSWORD are correct');
+      }
+      
       console.error('\nRun DEBUG=* to see detailed error messages\n');
       process.exit(1);
     }

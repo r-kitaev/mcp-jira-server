@@ -8,19 +8,27 @@ dotenv.config();
 logger.debug('Environment variables loaded');
 
 const ConfigSchema = z.object({
-  jiraHost: z.string().url().refine(url => url.includes('atlassian.net'), {
-    message: 'JIRA_HOST must be a valid Atlassian URL'
-  }),
-  jiraEmail: z.string().email(),
-  jiraApiToken: z.string().min(1),
+  jiraHost: z.string().url(),
+  jiraAuthMethod: z.enum(['cloud', 'pat', 'basic']).optional(),
+  
+  jiraEmail: z.string().email().optional(),
+  jiraApiToken: z.string().optional(),
+  
+  jiraPat: z.string().optional(),
+  jiraPatId: z.string().optional(),
+  jiraPatExpires: z.string().optional(),
+  
+  jiraUsername: z.string().optional(),
+  jiraPassword: z.string().optional(),
+  
   defaultProject: z.string().optional(),
-  fieldStoryPoints: z.string().optional(), // No default - will be auto-detected
-  fieldAcceptanceCriteria: z.string().optional(), // No default - will be auto-detected
-  fieldEpicLink: z.string().optional(), // No default - will be auto-detected
-  fieldStartDate: z.string().optional(), // No default - will be auto-detected
+  fieldStoryPoints: z.string().optional(),
+  fieldAcceptanceCriteria: z.string().optional(),
+  fieldEpicLink: z.string().optional(),
+  fieldStartDate: z.string().optional(),
   autoCreateTestTickets: z.boolean().optional().default(false),
   defaultAssignee: z.string().optional(),
-  autoDetectFields: z.boolean().optional().default(true) // Enable auto-detection by default
+  autoDetectFields: z.boolean().optional().default(true)
 });
 
 export type Config = z.infer<typeof ConfigSchema>;
@@ -30,8 +38,18 @@ export function loadConfig(): Config {
   
   const rawConfig = {
     jiraHost: process.env.JIRA_HOST,
+    jiraAuthMethod: process.env.JIRA_AUTH_METHOD as 'cloud' | 'pat' | 'basic' | undefined,
+    
     jiraEmail: process.env.JIRA_EMAIL,
     jiraApiToken: process.env.JIRA_API_TOKEN,
+    
+    jiraPat: process.env.JIRA_PAT,
+    jiraPatId: process.env.JIRA_PAT_ID,
+    jiraPatExpires: process.env.JIRA_PAT_EXPIRES,
+    
+    jiraUsername: process.env.JIRA_USERNAME,
+    jiraPassword: process.env.JIRA_PASSWORD,
+    
     defaultProject: process.env.JIRA_DEFAULT_PROJECT,
     fieldStoryPoints: process.env.JIRA_FIELD_STORY_POINTS,
     fieldAcceptanceCriteria: process.env.JIRA_FIELD_ACCEPTANCE_CRITERIA,
@@ -39,14 +57,17 @@ export function loadConfig(): Config {
     fieldStartDate: process.env.JIRA_FIELD_START_DATE,
     autoCreateTestTickets: process.env.AUTO_CREATE_TEST_TICKETS === 'true',
     defaultAssignee: process.env.DEFAULT_ASSIGNEE,
-    autoDetectFields: process.env.AUTO_DETECT_FIELDS !== 'false' // Default true unless explicitly disabled
+    autoDetectFields: process.env.AUTO_DETECT_FIELDS !== 'false'
   };
 
-  // Log loaded values (mask sensitive data)
   logger.debug('Raw configuration', {
     jiraHost: rawConfig.jiraHost,
-    jiraEmail: rawConfig.jiraEmail,
+    jiraAuthMethod: rawConfig.jiraAuthMethod || 'auto-detect',
+    jiraEmail: rawConfig.jiraEmail ? rawConfig.jiraEmail.replace(/(.{3}).*(@.*)/, '$1***$2') : undefined,
     jiraApiToken: rawConfig.jiraApiToken ? '***' : undefined,
+    jiraPat: rawConfig.jiraPat ? '***' : undefined,
+    jiraPatId: rawConfig.jiraPatId ? `${rawConfig.jiraPatId.substring(0, 3)}***` : undefined,
+    jiraUsername: rawConfig.jiraUsername ? `${rawConfig.jiraUsername.substring(0, 3)}***` : undefined,
     defaultProject: rawConfig.defaultProject,
     customFields: {
       storyPoints: rawConfig.fieldStoryPoints,
@@ -57,7 +78,16 @@ export function loadConfig(): Config {
 
   try {
     const config = ConfigSchema.parse(rawConfig);
-    logger.info('Configuration loaded successfully');
+    
+    if (!config.jiraHost) {
+      throw new Error('Missing required environment variable: JIRA_HOST');
+    }
+    
+    logger.info('Configuration loaded successfully', {
+      host: config.jiraHost,
+      authMethod: config.jiraAuthMethod || 'auto-detect'
+    });
+    
     return config;
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -67,8 +97,6 @@ export function loadConfig(): Config {
           const field = e.path.join('.');
           switch (field) {
             case 'jiraHost': return 'JIRA_HOST';
-            case 'jiraEmail': return 'JIRA_EMAIL';
-            case 'jiraApiToken': return 'JIRA_API_TOKEN';
             default: return field;
           }
         });
