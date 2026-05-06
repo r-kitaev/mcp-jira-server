@@ -6,7 +6,7 @@ A comprehensive Model Context Protocol (MCP) server for Jira integration with Cl
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.4+-blue.svg)](https://www.typescriptlang.org/)
 [![Node.js](https://img.shields.io/badge/Node.js-18+-green.svg)](https://nodejs.org/)
 
-⚠️ **Security Note**: Never commit your API tokens! All credentials should be in `.env` files or environment variables.
+⚠️ **Security Note**: Never commit your API tokens! Use environment variables (e.g., in `~/.zshrc`) or secrets management.
 
 ## 🚀 Features
 
@@ -71,31 +71,26 @@ npm install
 npm run build
 ```
 
-4. Create a `.env` file from the example:
-```bash
-cp .env.example .env
-```
-
-5. Configure your Jira credentials in `.env`:
+4. Configure your Jira credentials in environment variables (e.g., `~/.zshrc`):
 
 **For Jira Cloud:**
-```env
-JIRA_HOST=https://your-company.atlassian.net
-JIRA_EMAIL=your-email@company.com
-JIRA_API_TOKEN=your-api-token
+```bash
+export JIRA_HOST=https://your-company.atlassian.net
+export JIRA_EMAIL=your-email@company.com
+export JIRA_API_TOKEN=your-api-token
 ```
 
 **For Jira Server/DC 9.12+:**
-```env
-JIRA_HOST=https://jira.your-company.com
-JIRA_PAT=your-personal-access-token
+```bash
+export JIRA_HOST=https://jira.your-company.com
+export JIRA_PAT=your-personal-access-token
 ```
 
 **For Jira Server/DC (legacy):**
-```env
-JIRA_HOST=https://jira.your-company.com
-JIRA_USERNAME=your-username
-JIRA_PASSWORD=your-password
+```bash
+export JIRA_HOST=https://jira.your-company.com
+export JIRA_USERNAME=your-username
+export JIRA_PASSWORD=your-password
 ```
 
 See [docs/AUTH_SETUP.md](docs/AUTH_SETUP.md) for complete authentication guide.
@@ -107,7 +102,7 @@ See [docs/AUTH_SETUP.md](docs/AUTH_SETUP.md) for complete authentication guide.
 1. Log in to [Atlassian account settings](https://id.atlassian.com/manage-profile/security/api-tokens)
 2. Click "Create API token"
 3. Give it a name (e.g., "MCP Server")
-4. Copy the token and add to `.env` as `JIRA_API_TOKEN`
+4. Copy the token and add to your shell config (e.g., `~/.zshrc`) as `JIRA_API_TOKEN`
 
 #### Jira Server/DC 9.12+ (Personal Access Token)
 
@@ -116,7 +111,7 @@ See [docs/AUTH_SETUP.md](docs/AUTH_SETUP.md) for complete authentication guide.
 3. Click **Create token**
 4. Set name and expiration (max 365 days)
 5. **Copy token immediately** — it cannot be viewed again
-6. Add to `.env` as `JIRA_PAT`
+6. Add to your shell config (e.g., `~/.zshrc`) as `JIRA_PAT`
 
 See [docs/AUTH_SETUP.md](docs/AUTH_SETUP.md) for detailed setup instructions.
 
@@ -124,33 +119,23 @@ See [docs/AUTH_SETUP.md](docs/AUTH_SETUP.md) for detailed setup instructions.
 
 To use this MCP server with Claude Code, you need to configure it in your MCP settings.
 
-### Option 1: Using Environment Variables
+### Option 1: Using Environment Variables (Recommended)
 
-Set up the server with environment variables:
+Set up the server with environment variables in your shell config (e.g., `~/.zshrc`):
 
 ```bash
-# Export environment variables
+# Add to ~/.zshrc
 export JIRA_HOST="https://your-company.atlassian.net"
 export JIRA_EMAIL="your-email@company.com"
 export JIRA_API_TOKEN="your-api-token"
 export JIRA_DEFAULT_PROJECT="PROJ"
 
-# Run Claude Code with the MCP server
+# Restart terminal or run: source ~/.zshrc
+# Then run Claude Code with the MCP server
 claude --mcp "node /absolute/path/to/mcp-jira-server/dist/index.js"
 ```
 
-### Option 2: Using .env File
-
-Create a `.env` file in the server directory and run:
-
-```bash
-cd /path/to/mcp-jira-server
-claude --mcp "node dist/index.js"
-# or use the convenient run script:
-claude --mcp "./run.sh"
-```
-
-### Option 3: Add to Claude Code Settings
+### Option 2: Add to Claude Code Settings
 
 Add the server to your Claude Code settings file (`~/.claude/settings.json`):
 
@@ -284,15 +269,15 @@ Create release notes for version 2.0 in project PROJ
 The server can work with any Jira configuration:
 
 #### Option 1: Auto-Detection (Recommended)
-Leave custom field IDs unset in `.env` and the server will automatically detect them based on field names.
+Leave custom field IDs unset in your environment config and the server will automatically detect them based on field names.
 
 #### Option 2: Manual Configuration
-If auto-detection doesn't work, configure custom field IDs in your `.env`:
+If auto-detection doesn't work, configure custom field IDs in your environment (e.g., `~/.zshrc`):
 
-```env
-JIRA_FIELD_STORY_POINTS=customfield_10001
-JIRA_FIELD_ACCEPTANCE_CRITERIA=customfield_10002
-JIRA_FIELD_EPIC_LINK=customfield_10003
+```bash
+export JIRA_FIELD_STORY_POINTS=customfield_10001
+export JIRA_FIELD_ACCEPTANCE_CRITERIA=customfield_10002
+export JIRA_FIELD_EPIC_LINK=customfield_10003
 ```
 
 #### Finding Field IDs
@@ -411,8 +396,8 @@ This MCP server is designed to work with **any Jira instance** regardless of:
 
 5. **Epic-Story Linking Issues**
    - Run `diagnose-fields` for project and "Story" issue type
-   - Update JIRA_FIELD_EPIC_LINK in .env with the correct field ID
-   - Restart the MCP server after updating .env
+   - Update JIRA_FIELD_EPIC_LINK in your environment config with the correct field ID
+   - Restart your terminal or run `source ~/.zshrc` after updating
 
 ### Debug Mode
 
